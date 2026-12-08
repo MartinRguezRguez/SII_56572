@@ -2,7 +2,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 #include <fstream>
-#include "Mundo.h"
+#include "MundoCliente.h"
 #include "glut.h"
 
 #include <stdlib.h>
@@ -12,6 +12,8 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/mman.h>
+#include <sys/types.h>
+#include <sys/stat.h>
 
 
 //////////////////////////////////////////////////////////////////////
@@ -19,19 +21,21 @@
 //////////////////////////////////////////////////////////////////////
 
 
-CMundo::CMundo()
+CMundoCliente::CMundoCliente()
 {
 	Init();
 	  
 }
 
-CMundo::~CMundo()
+CMundoCliente::~CMundoCliente()
 {
       close(fd);
       close(fd_bot);
+      close(fd_cliente);
+      unlink("Fifo_Cliente");
 }
 
-void CMundo::InitGL()
+void CMundoCliente::InitGL()
 {
 	//Habilitamos las luces, la renderizacion y el color de los materiales
 	glEnable(GL_LIGHT0);
@@ -80,7 +84,7 @@ void print(char *mensaje, int x, int y, float r, float g, float b)
 
 	glEnable( GL_DEPTH_TEST );
 }
-void CMundo::OnDraw()
+void CMundoCliente::OnDraw()
 {
 	//Borrado de la pantalla	
    	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -120,12 +124,22 @@ void CMundo::OnDraw()
 	glutSwapBuffers();
 }
 
-void CMundo::OnTimer(int value)
+void CMundoCliente::OnTimer(int value)
 {	
 	jugador1.Mueve(0.025f);
 	jugador2.Mueve(0.025f);
 	esfera.Mueve(0.040f);
 	int i;
+	char cad[200];
+	
+	int n=read(fd_cliente,cad,200);
+	if(n>0)
+	{
+	
+	
+            sscanf(cad,"%f %f %f %f %f %f %f %f %f %f %d %d", &esfera.centro.x,&esfera.centro.y, &jugador1.x1,&jugador1.y1,&jugador1.x2,&jugador1.y2, &jugador2.x1,&jugador2.y1,&jugador2.x2,&jugador2.y2, &puntos1, &puntos2); 
+        }
+	
 	for(i=0;i<paredes.size();i++)
 	{
 		paredes[i].Rebota(esfera);
@@ -190,9 +204,11 @@ void CMundo::OnTimer(int value)
             {
               jugador1.velocidad.y=-4;
             }
+            
+          
 }
 
-void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
+void CMundoCliente::OnKeyboardDown(unsigned char key, int x, int y)
 {
 	switch(key)
 	{
@@ -206,7 +222,7 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 	}
 }
 
-void CMundo::Init()
+void CMundoCliente::Init()
 {
 	Plano p;
 //pared inferior
@@ -242,8 +258,17 @@ void CMundo::Init()
 	  {
 	    perror("No se ha podido abrir la FIFO");
 	    exit(1);
-	  }  
+	  } 
 	  
+	  
+	      
+	  fd_cliente=open("Fifo_Cliente",O_RDONLY);
+	      if (fd < 0)
+	      {
+	        perror("No se ha podido abrir la FIFO");
+	        exit(1);
+	      }  
+    
 	  fd_bot=open("MemoriaComp",O_RDWR | O_CREAT , 0666);
 	    if (fd_bot < 0)
 	      {

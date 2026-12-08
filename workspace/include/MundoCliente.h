@@ -20,12 +20,12 @@
 
 
 
-class CMundo  
+class CMundoCliente  
 {
 public:
 	void Init();
-	CMundo();
-	virtual ~CMundo();	
+	CMundoCliente();
+	virtual ~CMundoCliente();	
 	
 	void InitGL();	
 	void OnKeyboardDown(unsigned char key, int x, int y);
@@ -41,6 +41,7 @@ public:
         
         int fd; // descriptor asociado a la tuberia del logger
         int fd_bot;
+        int fd_cliente;
         
 	int puntos1;
 	int puntos2;
