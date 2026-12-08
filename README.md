@@ -22,6 +22,8 @@ Primeramente se comienza familiarizándose con el entorno linux y se modifica el
 
 A continuación, se modificó el código añadiendo una FIFO para poder mostrar en pantalla cada vez que habia un punto por parte de algún jugador y terminando la partida cuando alguno de los dos llegaba a 3 puntos.
 
+En la siguiente modificiación del código, se añadió un bot que permite jugar contra él de manera eficiente y continuada.
+
 ---
 
 ## 📚 Wiki
