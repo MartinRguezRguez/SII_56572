@@ -236,6 +236,7 @@ void CMundoServidor::Init()
 	    exit(1);
 	  }  
 	  
+	  unlink("Fifo_Cliente");
 	  /* crear el FIFO */
             if (mkfifo("Fifo_Cliente",0666)<0) {
               perror("No puede crearse el FIFO");
@@ -248,5 +249,45 @@ void CMundoServidor::Init()
 	        perror("No se ha podido abrir la FIFO");
 	        exit(1);
 	      }  
+	      
+	   //Creacion fifo con cliente de teclas pulsadas
+	       
+	       unlink("Fifo_Comandos");
+            	mkfifo("Fifo_Comandos",0777);
+                fd_comandos=open("Fifo_Comandos",O_RDONLY);
+    
+	                
+	   pthread_create(&id_hilo,NULL,hilo_comandos,this);   
 	  
 }
+
+void*CMundoServidor::hilo_comandos(void* d)
+{
+    CMundoServidor* p=
+       (CMundoServidor*)d;
+
+    p->RecibeComandosJugador();
+
+    return NULL;
+}
+
+void CMundoServidor::RecibeComandosJugador()
+{
+     
+    
+ while (1) {
+            usleep(10);
+            char cad[100];
+            read(fd_comandos, cad, sizeof(cad));
+            unsigned char key;
+            sscanf(cad,"%c",&key);
+            if(key=='s')jugador1.velocidad.y=-4;
+            if(key=='w')jugador1.velocidad.y=4;
+            if(key=='l')jugador2.velocidad.y=-4;
+            if(key=='o')jugador2.velocidad.y=4;
+      }
+
+  close(fd_comandos);
+
+}
+

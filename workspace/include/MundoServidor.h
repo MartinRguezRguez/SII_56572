@@ -41,11 +41,15 @@ public:
         
         int fd; // descriptor asociado a la tuberia del logger
         int fd_cliente;
+        int fd_comandos;
         
 	int puntos1;
 	int puntos2;
 	
+	void RecibeComandosJugador();
+	static void*hilo_comandos(void*d);
 	
+	pthread_t id_hilo;
 };
 
 #endif // !defined(AFX_MUNDO_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_)

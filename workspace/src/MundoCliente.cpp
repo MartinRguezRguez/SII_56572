@@ -33,6 +33,8 @@ CMundoCliente::~CMundoCliente()
       close(fd_bot);
       close(fd_cliente);
       unlink("Fifo_Cliente");
+      close(fd_comandos);
+      unlink("Fifo_Comandos");
 }
 
 void CMundoCliente::InitGL()
@@ -126,12 +128,7 @@ void CMundoCliente::OnDraw()
 
 void CMundoCliente::OnTimer(int value)
 {	
-	jugador1.Mueve(0.025f);
-	jugador2.Mueve(0.025f);
-	esfera.Mueve(0.040f);
-	int i;
 	char cad[200];
-	
 	int n=read(fd_cliente,cad,200);
 	if(n>0)
 	{
@@ -139,88 +136,35 @@ void CMundoCliente::OnTimer(int value)
 	
             sscanf(cad,"%f %f %f %f %f %f %f %f %f %f %d %d", &esfera.centro.x,&esfera.centro.y, &jugador1.x1,&jugador1.y1,&jugador1.x2,&jugador1.y2, &jugador2.x1,&jugador2.y1,&jugador2.x2,&jugador2.y2, &puntos1, &puntos2); 
         }
-	
-	for(i=0;i<paredes.size();i++)
-	{
-		paredes[i].Rebota(esfera);
-		paredes[i].Rebota(jugador1);
-		paredes[i].Rebota(jugador2);
-	}
+	datos_bot->esfera=esfera;
+    datos_bot->raqueta1=jugador1;
 
-	jugador1.Rebota(esfera);
-	jugador2.Rebota(esfera);
-	
-	if(fondo_izq.Rebota(esfera))
-	{
-		esfera.centro.x=0;
-		esfera.centro.y=rand()/(float)RAND_MAX;
-		esfera.velocidad.x=2+2*rand()/(float)RAND_MAX;
-		esfera.velocidad.y=2+2*rand()/(float)RAND_MAX;
-		puntos2++;
-		
-		char mensaje[100];
-		sprintf(mensaje,"Marca el de la derecha 1 punto. Marcador %d - %d",puntos1,puntos2);
-		
-		    write(fd,mensaje,strlen(mensaje));
-		  if (puntos2>=3 || puntos1>=3)
-		  {
-		      exit(0);
-		      }
-		  
-		
-	}
+    if(datos_bot->accion==1)
+    {
+        OnKeyboardDown('w',0,0);
+    }
 
-	if(fondo_dcho.Rebota(esfera))
-	{
-		esfera.centro.x=0;
-		esfera.centro.y=rand()/(float)RAND_MAX;
-		esfera.velocidad.x=-2-2*rand()/(float)RAND_MAX;
-		esfera.velocidad.y=-2-2*rand()/(float)RAND_MAX;
-		puntos1++;
-		
-		char mensaje[100];
-		sprintf(mensaje,"Marca el de la izquierda 1 punto. Marcador %d - %d",puntos1,puntos2);
-		  write(fd,mensaje,strlen(mensaje));
-		  
-		  if (puntos2>=3 || puntos1>=3)
-		      {
-		      exit(0);
-		      }
-	      	  
-          }
-          
-        datos_bot->esfera=esfera;
-        datos_bot->raqueta1=jugador1;
-          if(datos_bot->accion == 1)
-            {
-              jugador1.velocidad.y=4;
-            } 
-          if (datos_bot->accion == 0)
-            {
-              jugador1.velocidad.y=0;
-            }
-            
-          if(datos_bot->accion == -1)
-            {
-              jugador1.velocidad.y=-4;
-            }
-            
-          
-}
+    if(datos_bot->accion==-1)
+    {
+        OnKeyboardDown('s',0,0);
+    }
+	
+}	
+	
 
 void CMundoCliente::OnKeyboardDown(unsigned char key, int x, int y)
 {
-	switch(key)
-	{
-//	case 'a':jugador1.velocidad.x=-1;break;
-//	case 'd':jugador1.velocidad.x=1;break;
-	case 's':jugador1.velocidad.y=-4;break;
-	case 'w':jugador1.velocidad.y=4;break;
-	case 'i':jugador2.velocidad.y=-4;break;
-	case 'o':jugador2.velocidad.y=4;break;
+	
+   {
+    char cad[10];
 
-	}
-}
+            sprintf(cad,"%c",key);
+
+            write(fd_comandos,cad,strlen(cad)+1);
+
+       }
+   }
+	
 
 void CMundoCliente::Init()
 {
@@ -283,6 +227,15 @@ void CMundoCliente::Init()
 	      {
 	        perror("Error al proyectar memoria");
 	      }     
+	  //Vamos a crear la fifo para la practica de hilos
+	  
+          fd_comandos=open("Fifo_Comandos",O_WRONLY);
+              if(fd_comandos<0)
+              {
+                  perror("Error al abrir FIFO comandos");
+                  exit(1);
+              }
+	  
 	  
 	  
 	  close(fd_bot);

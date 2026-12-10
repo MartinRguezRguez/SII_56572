@@ -42,6 +42,8 @@ public:
         int fd; // descriptor asociado a la tuberia del logger
         int fd_bot;
         int fd_cliente;
+        int fd_comandos;
+      
         
 	int puntos1;
 	int puntos2;
