@@ -14,6 +14,7 @@
 #include <sys/mman.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <iostream>
 
 
 //////////////////////////////////////////////////////////////////////
@@ -30,8 +31,12 @@ CMundoServidor::CMundoServidor()
 CMundoServidor::~CMundoServidor()
 {
       close(fd);
-      close(fd_cliente);
-      unlink("Fifo_Cliente");
+      //close(fd_cliente);
+      //unlink("Fifo_Cliente");
+      
+      socket_comunicacion.Close();
+      socket_conexion.Close();
+      
 }
 
 void CMundoServidor::InitGL()
@@ -180,7 +185,8 @@ void CMundoServidor::OnTimer(int value)
             
         char cad[200];
       sprintf(cad,"%f %f %f %f %f %f %f %f %f %f %d %d", esfera.centro.x,esfera.centro.y,         jugador1.x1,jugador1.y1,jugador1.x2,jugador1.y2,jugador2.x1,jugador2.y1,jugador2.x2,jugador2.y2, puntos1, puntos2);
-      write(fd_cliente,&cad,sizeof(cad));
+      //write(fd_cliente,&cad,sizeof(cad)); esto en practica 4 con fifos
+      socket_comunicacion.Send(cad,sizeof(cad));
             
 }
 
@@ -236,28 +242,44 @@ void CMundoServidor::Init()
 	    exit(1);
 	  }  
 	  
-	  unlink("Fifo_Cliente");
-	  /* crear el FIFO */
-            if (mkfifo("Fifo_Cliente",0666)<0) {
-              perror("No puede crearse el FIFO");
-                exit(1);
-            }
+	  //unlink("Fifo_Cliente");
+	  //* crear el FIFO */
+            //if (mkfifo("Fifo_Cliente",0666)<0) {
+              //perror("No puede crearse el FIFO");
+                //exit(1);
+            //}
 	      
-	  fd_cliente=open("Fifo_Cliente",O_WRONLY);
-	      if (fd < 0)
-	      {
-	        perror("No se ha podido abrir la FIFO");
-	        exit(1);
-	      }  
+	  //fd_cliente=open("Fifo_Cliente",O_WRONLY);
+	     // if (fd < 0)
+	      //{
+	        //perror("No se ha podido abrir la FIFO");
+	        //exit(1);
+	      //}  
 	      
 	   //Creacion fifo con cliente de teclas pulsadas
 	       
-	       unlink("Fifo_Comandos");
-            	mkfifo("Fifo_Comandos",0777);
-                fd_comandos=open("Fifo_Comandos",O_RDONLY);
+	       //unlink("Fifo_Comandos");
+            	//mkfifo("Fifo_Comandos",0777);
+                //fd_comandos=open("Fifo_Comandos",O_RDONLY);
     
-	                
-	   pthread_create(&id_hilo,NULL,hilo_comandos,this);   
+	   char ip[]= "10.0.2.15";        
+	   if(socket_conexion.InitServer(ip,3000)<0)  //InitServer hace el int socket,bind y el listen
+	   {
+	        perror("Error al iniciar el servidor\n");
+	        exit(1);   
+	  }      
+	           
+	  // Esperar a que se conecte el cliente
+          socket_comunicacion = socket_conexion.Accept();    //Servidor bloqueado hasta que se conecte el cliente y devuelve el otro socket conexion para comunicarse con el
+          
+          //Recibir nombre del cliente
+	  char nombre[100];
+	  socket_comunicacion.Receive(nombre, sizeof(nombre));
+	  printf("Cliente conectado: %s\n", nombre);
+	  
+	  
+	 //Hilo para recibir las teclas          
+	 pthread_create(&id_hilo,NULL,hilo_comandos,this);   
 	  
 }
 
@@ -276,18 +298,21 @@ void CMundoServidor::RecibeComandosJugador()
      
     
  while (1) {
-            usleep(10);
+            //usleep(10); no hace falta pq en el Receive ya se queda esperando datos
             char cad[100];
-            read(fd_comandos, cad, sizeof(cad));
-            unsigned char key;
-            sscanf(cad,"%c",&key);
-            if(key=='s')jugador1.velocidad.y=-4;
-            if(key=='w')jugador1.velocidad.y=4;
-            if(key=='l')jugador2.velocidad.y=-4;
-            if(key=='o')jugador2.velocidad.y=4;
+            //read(fd_comandos, cad, sizeof(cad));
+            char key;
+            //sscanf(cad,"%c",&key);
+            if (socket_comunicacion.Receive(&key,1)<=0)
+              break;
+            
+                  if(key=='s')jugador1.velocidad.y=-4;
+                  if(key=='w')jugador1.velocidad.y=4;
+                  if(key=='i')jugador2.velocidad.y=-4;
+                  if(key=='o')jugador2.velocidad.y=4;
       }
 
-  close(fd_comandos);
+  //close(fd_comandos);
 
 }
 

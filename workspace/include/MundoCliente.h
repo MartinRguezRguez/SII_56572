@@ -16,6 +16,8 @@
 #include "Esfera.h"
 #include "Raqueta.h"
 #include "DatosMemCompartida.h"
+#include "Socket.h"
+#include <pthread.h>
 
 
 
@@ -41,8 +43,9 @@ public:
         
         int fd; // descriptor asociado a la tuberia del logger
         int fd_bot;
-        int fd_cliente;
-        int fd_comandos;
+        //int fd_cliente;
+        //int fd_comandos;
+        Socket socket_conexion;
       
         
 	int puntos1;

@@ -9,6 +9,7 @@ SET(COMMON_SRCS_Cliente
     src/Plano.cpp
     src/Raqueta.cpp
     src/Vector2D.cpp
+    src/Socket.cpp
 )
 SET(COMMON_SRCS_Servidor
     src/MundoServidor.cpp
@@ -16,6 +17,7 @@ SET(COMMON_SRCS_Servidor
     src/Plano.cpp
     src/Raqueta.cpp
     src/Vector2D.cpp
+    src/Socket.cpp
 )
 
 ADD_EXECUTABLE(Servidor src/Servidor.cpp ${COMMON_SRCS_Servidor})
@@ -23,5 +25,5 @@ ADD_EXECUTABLE(Cliente src/Cliente.cpp ${COMMON_SRCS_Cliente})
 ADD_EXECUTABLE(logger src/logger.cpp)
 ADD_EXECUTABLE(bot src/bot.cpp)
 
-TARGET_LINK_LIBRARIES(Servidor glut GL GLU)
-TARGET_LINK_LIBRARIES(Cliente glut GL GLU)
+TARGET_LINK_LIBRARIES(Servidor glut GL GLU pthread)
+TARGET_LINK_LIBRARIES(Cliente glut GL GLU pthread)

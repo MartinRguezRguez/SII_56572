@@ -14,6 +14,7 @@
 #include <sys/mman.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <iostream>
 
 
 //////////////////////////////////////////////////////////////////////
@@ -31,10 +32,14 @@ CMundoCliente::~CMundoCliente()
 {
       close(fd);
       close(fd_bot);
-      close(fd_cliente);
-      unlink("Fifo_Cliente");
-      close(fd_comandos);
-      unlink("Fifo_Comandos");
+      //close(fd_cliente);
+      //unlink("Fifo_Cliente");
+      //close(fd_comandos);
+      //unlink("Fifo_Comandos");
+      
+      socket_conexion.Close();
+      munmap(datos_bot, sizeof(DatosMemCompartida));
+      
 }
 
 void CMundoCliente::InitGL()
@@ -129,7 +134,7 @@ void CMundoCliente::OnDraw()
 void CMundoCliente::OnTimer(int value)
 {	
 	char cad[200];
-	int n=read(fd_cliente,cad,200);
+	int n=socket_conexion.Receive(cad,sizeof(cad));
 	if(n>0)
 	{
 	
@@ -160,7 +165,7 @@ void CMundoCliente::OnKeyboardDown(unsigned char key, int x, int y)
 
             sprintf(cad,"%c",key);
 
-            write(fd_comandos,cad,strlen(cad)+1);
+            socket_conexion.Send((char*)&key, 1);
 
        }
    }
@@ -206,12 +211,12 @@ void CMundoCliente::Init()
 	  
 	  
 	      
-	  fd_cliente=open("Fifo_Cliente",O_RDONLY);
-	      if (fd < 0)
-	      {
-	        perror("No se ha podido abrir la FIFO");
-	        exit(1);
-	      }  
+	  //fd_cliente=open("Fifo_Cliente",O_RDONLY);
+	      //if (fd < 0)
+	      //{
+	        //perror("No se ha podido abrir la FIFO");
+	        //exit(1);
+	      //}  
     
 	  fd_bot=open("MemoriaComp",O_RDWR | O_CREAT , 0666);
 	    if (fd_bot < 0)
@@ -229,16 +234,37 @@ void CMundoCliente::Init()
 	      }     
 	  //Vamos a crear la fifo para la practica de hilos
 	  
-          fd_comandos=open("Fifo_Comandos",O_WRONLY);
-              if(fd_comandos<0)
-              {
-                  perror("Error al abrir FIFO comandos");
-                  exit(1);
-              }
+          //fd_comandos=open("Fifo_Comandos",O_WRONLY);
+              //if(fd_comandos<0)
+              //{
+                  //perror("Error al abrir FIFO comandos");
+                  //exit(1);
+              //}
 	  
 	  
 	  
 	  close(fd_bot);
 	  datos_bot=(DatosMemCompartida*)direccion; //Puntero de datos_bot ya apunta a DatosMemCompartida
+	  
+	 // Pedir nombre al cliente
+        char nombre[100] = {0};
+
+        printf("Introduce tu nombre: ");
+        fgets(nombre, sizeof(nombre), stdin);
+
+        nombre[strcspn(nombre, "\n")] = '\0';
+
+        // Conectar con el servidor
+        char ip[] = "10.0.2.15";
+
+        if(socket_conexion.Connect(ip, 3000) < 0)
+        {
+            printf("Error al conectar con el servidor\n");
+            exit(1);
+        }
+
+        // Enviar nombre al servidor
+        socket_conexion.Send(nombre, sizeof(nombre));
+	          
 	  
 }
